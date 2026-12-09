@@ -9,6 +9,10 @@ def test_resume_builder_renders(client):
     assert html.index("/static/js/resume.js") < html.index("/static/js/alpine.min.js")
     assert 'rel="canonical" href="http://testserver/curriculo"' in html
     assert "Baixar PDF" in html
+    assert "Modelo em colunas" in html
+    assert 'value="painel"' in html
+    assert 'id="cv-photo"' in html
+    assert "setPhoto" in html
 
 
 def test_resume_builder_does_not_post_data(client):

@@ -161,6 +161,76 @@
     @apply mt-1 list-disc space-y-0.5 pl-5 text-slate-700;
   }
 
+  .resume-role {
+    @apply font-semibold text-slate-900;
+  }
+
+  .resume-role-row {
+    @apply flex min-w-[12rem] flex-1 flex-wrap items-baseline justify-between gap-x-4;
+  }
+
+  .resume-sheet:not(.tpl-painel) .resume-item-head {
+    justify-content: flex-start;
+    column-gap: 0;
+  }
+
+  .resume-sheet:not(.tpl-painel) .resume-role-row {
+    display: contents;
+  }
+
+  .resume-sheet:not(.tpl-painel) .resume-role {
+    order: 1;
+  }
+
+  .resume-sheet:not(.tpl-painel) .resume-company {
+    order: 2;
+    @apply font-semibold;
+  }
+
+  .resume-sheet:not(.tpl-painel) .resume-company::before {
+    content: " · ";
+    @apply font-normal text-slate-500;
+  }
+
+  .resume-sheet:not(.tpl-painel) .resume-item-meta {
+    order: 3;
+    margin-left: auto;
+  }
+
+  .resume-group {
+    @apply mb-0.5 mt-2 text-[11px] font-bold uppercase tracking-[0.06em] text-slate-600;
+  }
+
+  .resume-blocks {
+    @apply mt-1 space-y-0.5;
+  }
+
+  .resume-bullet {
+    @apply relative pl-4 text-slate-700;
+  }
+
+  .resume-bullet::before {
+    content: "•";
+    @apply absolute left-0 text-slate-500;
+  }
+
+  .resume-subhead {
+    @apply mb-0.5 mt-2 text-[12.5px] font-bold text-slate-800;
+  }
+
+  .resume-layout {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .resume-main {
+    order: 1;
+  }
+
+  .resume-aside {
+    order: 2;
+  }
+
   .tpl-classico .resume-header {
     @apply border-b-2 border-navy pb-4 text-center;
   }
@@ -184,12 +254,279 @@
   .tpl-moderno .resume-section {
     @apply border-l-2 border-accent pl-4;
   }
+
+  .tpl-painel {
+    padding: 0;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  .resume-photo {
+    width: 28mm;
+    height: 32mm;
+    flex: 0 0 auto;
+    object-fit: cover;
+    border-radius: 4px;
+    background: #fff;
+  }
+
+  .resume-sheet:not(.tpl-painel) .resume-header {
+    position: relative;
+  }
+
+  .resume-sheet:not(.tpl-painel) .resume-photo {
+    position: absolute;
+    top: 0;
+    right: 0;
+  }
+
+  .tpl-painel .resume-header {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6mm;
+    margin: 0;
+    overflow: hidden;
+    padding: 13mm 12mm 11mm 14mm;
+    background: linear-gradient(115deg, #3b0764 0%, #5b21b6 46%, #6d28d9 100%);
+  }
+
+  .tpl-painel .resume-header-main {
+    min-width: 0;
+    flex: 1;
+  }
+
+  .tpl-painel .resume-photo {
+    width: 34mm;
+    height: 38mm;
+    border: 3px solid rgba(255, 255, 255, 0.92);
+    box-shadow: 0 8px 18px rgba(28, 8, 64, 0.28);
+  }
+
+  .tpl-painel .resume-header::before,
+  .tpl-painel .resume-header::after {
+    content: "";
+    position: absolute;
+    border: 16px solid rgba(255, 255, 255, 0.14);
+    pointer-events: none;
+  }
+
+  .tpl-painel .resume-header::before {
+    width: 150px;
+    height: 150px;
+    top: -46px;
+    right: 28px;
+    transform: rotate(18deg);
+  }
+
+  .tpl-painel .resume-header::after {
+    width: 92px;
+    height: 92px;
+    right: -18px;
+    bottom: -36px;
+    background: rgba(255, 255, 255, 0.06);
+    border-color: transparent;
+    transform: rotate(28deg);
+  }
+
+  .tpl-painel .resume-header > * {
+    position: relative;
+    z-index: 1;
+  }
+
+  .tpl-painel .resume-name {
+    color: #fff;
+    font-size: 28px;
+    letter-spacing: 0.045em;
+    text-transform: uppercase;
+  }
+
+  .tpl-painel .resume-title {
+    margin-top: 0.35rem;
+    color: rgba(255, 255, 255, 0.88);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .tpl-painel .resume-contacts {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.28rem;
+    margin-top: 0.85rem;
+    color: rgba(255, 255, 255, 0.95);
+  }
+
+  .tpl-painel .resume-contacts span + span::before {
+    content: none;
+    margin: 0;
+  }
+
+  .tpl-painel .resume-contact {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+
+  .tpl-painel .resume-contact::before {
+    content: "";
+    width: 0.9rem;
+    flex: 0 0 auto;
+    text-align: center;
+    font-size: 11px;
+    line-height: 1;
+  }
+
+  .tpl-painel .resume-contact[data-kind="email"]::before {
+    content: "✉";
+  }
+
+  .tpl-painel .resume-contact[data-kind="phone"]::before {
+    content: "☎";
+  }
+
+  .tpl-painel .resume-contact[data-kind="linkedin"]::before {
+    content: "in";
+    font-size: 9px;
+    font-weight: 700;
+  }
+
+  .tpl-painel .resume-contact[data-kind="web"]::before {
+    content: "↗";
+  }
+
+  .tpl-painel .resume-contact[data-kind="place"]::before {
+    content: "⌖";
+  }
+
+  .tpl-painel .resume-layout {
+    display: block;
+    min-height: calc(297mm - 58mm);
+  }
+
+  .tpl-painel .resume-layout-full .resume-main {
+    margin-left: 0;
+  }
+
+  .tpl-painel .resume-aside {
+    float: left;
+    position: relative;
+    width: 68mm;
+    min-height: calc(297mm - 58mm);
+    margin: 0;
+    padding: 7mm 6mm 12mm;
+    background: #f4eefb;
+    order: 0;
+  }
+
+  .tpl-painel .resume-aside::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    border-style: solid;
+    border-width: 0 0 38mm 34mm;
+    border-color: transparent transparent rgba(109, 40, 217, 0.14) transparent;
+    pointer-events: none;
+  }
+
+  .tpl-painel .resume-main {
+    padding: 7mm 8mm 10mm 74mm;
+  }
+
+  .tpl-painel .resume-layout-full .resume-main {
+    padding-left: 8mm;
+  }
+
+  .tpl-painel .resume-section {
+    margin-top: 1.15rem;
+    border: 0;
+    padding: 0;
+  }
+
+  .tpl-painel .resume-aside .resume-section:first-child,
+  .tpl-painel .resume-main .resume-section:first-child {
+    margin-top: 0;
+  }
+
+  .tpl-painel .resume-heading {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    margin-bottom: 0.45rem;
+    border: 0;
+    border-bottom: 2px solid #5b21b6;
+    padding: 0 0 1px;
+    color: #5b21b6;
+    letter-spacing: 0.08em;
+  }
+
+  .tpl-painel .resume-heading::before {
+    content: "";
+    width: 0.72em;
+    height: 0.72em;
+    border: 1.5px solid #5b21b6;
+    border-radius: 999px;
+  }
+
+  .tpl-painel .resume-group {
+    color: #5b21b6;
+  }
+
+  .tpl-painel .resume-aside .resume-bullets {
+    font-size: 12px;
+  }
+
+  .tpl-painel .resume-job-head {
+    display: block;
+  }
+
+  .tpl-painel .resume-company {
+    font-weight: 800;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+  }
+
+  .tpl-painel .resume-company::before {
+    content: "• ";
+    color: #5b21b6;
+  }
+
+  .tpl-painel .resume-role-row {
+    display: flex;
+    justify-content: flex-start;
+    gap: 0.45rem;
+    margin-top: 0.1rem;
+  }
+
+  .tpl-painel .resume-role {
+    font-weight: 700;
+  }
+
+  .tpl-painel .resume-job-head .resume-item-meta::before {
+    content: "|";
+    margin-right: 0.4rem;
+    color: #94a3b8;
+  }
+
+  .tpl-painel .resume-subhead {
+    margin-top: 0.65rem;
+    border-left: 3px solid #6d28d9;
+    padding-left: 0.5rem;
+    color: #5b21b6;
+  }
+
+  .tpl-painel .resume-text {
+    color: #334155;
+  }
 }
 
 @media print {
   @page {
     size: A4;
-    margin: 14mm 15mm;
+    margin: 0;
   }
 
   html,
@@ -204,14 +541,14 @@
   .resume-sheet {
     width: auto;
     min-height: auto;
-    padding: 0;
+    padding: 14mm 15mm;
     box-shadow: none;
     transform: none !important;
     margin: 0 !important;
   }
 
-  .tpl-moderno {
-    border-top: 0;
+  .tpl-painel {
+    padding: 0;
   }
 
   .resume-empty {

@@ -4,12 +4,13 @@
 
   function emptyResume() {
     return {
-      template: "classico",
-      personal: { name: "", title: "", email: "", phone: "", city: "", linkedin: "", website: "" },
+      template: "painel",
+      personal: { name: "", title: "", email: "", phone: "", city: "", linkedin: "", website: "", photo: "" },
       summary: "",
       experiences: [],
       education: [],
       skills: [],
+      skillGroups: [],
       languages: [],
       courses: [],
     };
@@ -27,6 +28,9 @@
     },
     courses: function () {
       return { name: "", institution: "", year: "" };
+    },
+    skillGroups: function () {
+      return { name: "", items: "" };
     },
   };
 
@@ -63,6 +67,7 @@
         skillInput: "",
         savedAt: "",
         storageError: false,
+        photoError: "",
         saveTimer: null,
         scale: 1,
         sheetHeight: 0,
@@ -167,9 +172,56 @@
           this.data.skills.splice(index, 1);
         },
 
+        setPhoto: function (event) {
+          var input = event.target;
+          var file = input.files && input.files[0];
+          input.value = "";
+          if (!file) return;
+          var allowed = ["image/jpeg", "image/png", "image/webp"];
+          if (allowed.indexOf(file.type) === -1) {
+            this.photoError = "Use uma imagem JPG, PNG ou WebP.";
+            return;
+          }
+          if (file.size > 8 * 1024 * 1024) {
+            this.photoError = "A imagem precisa ter no máximo 8 MB.";
+            return;
+          }
+          var self = this;
+          var reader = new FileReader();
+          reader.onload = function () {
+            var image = new Image();
+            image.onload = function () {
+              var maxEdge = 480;
+              var scale = Math.min(1, maxEdge / Math.max(image.width, image.height));
+              var canvas = document.createElement("canvas");
+              canvas.width = Math.max(1, Math.round(image.width * scale));
+              canvas.height = Math.max(1, Math.round(image.height * scale));
+              canvas.getContext("2d").drawImage(image, 0, 0, canvas.width, canvas.height);
+              self.data.personal.photo = canvas.toDataURL("image/jpeg", 0.85);
+              self.photoError = "";
+              self.$nextTick(self.fitSheet.bind(self));
+            };
+            image.onerror = function () {
+              self.photoError = "Não foi possível ler essa imagem.";
+            };
+            image.src = reader.result;
+          };
+          reader.onerror = function () {
+            self.photoError = "Não foi possível ler essa imagem.";
+          };
+          reader.readAsDataURL(file);
+        },
+
+        clearPhoto: function () {
+          this.data.personal.photo = "";
+          this.photoError = "";
+          this.$nextTick(this.fitSheet.bind(this));
+        },
+
         clearAll: function () {
           if (!window.confirm("Apagar todo o conteúdo do currículo neste navegador?")) return;
           this.data = emptyResume();
+          this.photoError = "";
           try {
             window.localStorage.removeItem(STORAGE_KEY);
           } catch (error) {
@@ -189,20 +241,59 @@
           return from || to;
         },
 
-        bullets: function (text) {
+        blocks: function (text) {
           return String(text || "")
             .split("\n")
             .map(function (line) {
-              return line.replace(/^[\s•\-*]+/, "").trim();
+              var raw = line.trim();
+              if (!raw) return null;
+              if (raw.indexOf("## ") === 0) {
+                var title = raw.slice(3).trim();
+                return title ? { type: "heading", text: title } : null;
+              }
+              var bullet = raw.replace(/^[\s•\-*]+/, "").trim();
+              return bullet ? { type: "bullet", text: bullet } : null;
             })
             .filter(Boolean);
         },
 
-        contacts: function () {
+        contactRows: function () {
           var p = this.data.personal;
-          return [p.email, p.phone, p.city, p.linkedin, p.website].filter(function (value) {
-            return value && value.trim();
+          return [
+            { kind: "email", label: p.email },
+            { kind: "phone", label: p.phone },
+            { kind: "linkedin", label: p.linkedin },
+            { kind: "web", label: p.website },
+            { kind: "place", label: p.city },
+          ].filter(function (row) {
+            return row.label && String(row.label).trim();
           });
+        },
+
+        skillGroupsFilled: function () {
+          return (this.data.skillGroups || [])
+            .map(function (group) {
+              var items = String(group.items || "")
+                .split(/[\n,]/)
+                .map(function (item) {
+                  return item.trim();
+                })
+                .filter(Boolean);
+              return { name: String(group.name || "").trim(), items: items };
+            })
+            .filter(function (group) {
+              return group.name || group.items.length;
+            });
+        },
+
+        hasSidebar: function () {
+          var languages = this.data.languages.some(function (item) {
+            return item.name && item.name.trim();
+          });
+          var courses = this.data.courses.some(function (item) {
+            return item.name && item.name.trim();
+          });
+          return this.data.skills.length > 0 || this.skillGroupsFilled().length > 0 || languages || courses;
         },
 
         get progress() {
@@ -214,7 +305,9 @@
             d.summary,
             d.experiences.length,
             d.education.length,
-            d.skills.length,
+            d.skills.length || (d.skillGroups || []).some(function (group) {
+              return (group.name && group.name.trim()) || (group.items && group.items.trim());
+            }),
           ];
           var done = checks.filter(Boolean).length;
           return Math.round((done / checks.length) * 100);
@@ -225,10 +318,12 @@
           return (
             !d.personal.name &&
             !d.personal.title &&
+            !d.personal.photo &&
             !d.summary &&
             !d.experiences.length &&
             !d.education.length &&
             !d.skills.length &&
+            !this.skillGroupsFilled().length &&
             !d.languages.length &&
             !d.courses.length
           );

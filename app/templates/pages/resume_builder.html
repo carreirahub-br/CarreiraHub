@@ -22,6 +22,7 @@
       <div class="flex flex-wrap items-center gap-2">
         <label class="sr-only" for="resume-template">Modelo</label>
         <select id="resume-template" class="input w-auto py-2.5" x-model="data.template">
+          <option value="painel">Modelo em colunas</option>
           <option value="classico">Modelo clássico</option>
           <option value="moderno">Modelo moderno</option>
         </select>
@@ -94,7 +95,22 @@
             <label class="mb-1.5 block text-sm font-medium" for="cv-website">Portfólio ou site (opcional)</label>
             <input class="input" id="cv-website" type="text" maxlength="120" x-model="data.personal.website">
           </div>
-          <p class="text-xs leading-5 text-muted sm:col-span-2">Não é necessário informar CPF, RG, estado civil, idade ou foto. Esses dados não costumam ser exigidos e expõem informações pessoais.</p>
+          <div class="sm:col-span-2">
+            <label class="mb-1.5 block text-sm font-medium" for="cv-photo">Foto (opcional)</label>
+            <div class="flex flex-wrap items-center gap-3">
+              <template x-if="data.personal.photo">
+                <img class="h-16 w-16 rounded-lg object-cover" :src="data.personal.photo" alt="Prévia da foto">
+              </template>
+              <div class="flex flex-wrap items-center gap-2">
+                <input class="sr-only" id="cv-photo" type="file" accept="image/jpeg,image/png,image/webp" @change="setPhoto($event)">
+                <label class="btn-ghost cursor-pointer border border-slate-200" for="cv-photo">Escolher foto</label>
+                <button type="button" class="btn-ghost px-3 text-red-700" x-show="data.personal.photo" @click="clearPhoto()">Remover</button>
+              </div>
+            </div>
+            <p class="mt-1 text-xs text-red-700" x-show="photoError" x-text="photoError"></p>
+            <p class="mt-1 text-xs leading-5 text-muted" x-show="!photoError">JPG, PNG ou WebP. A imagem fica só neste navegador e aparece à direita da faixa roxa.</p>
+          </div>
+          <p class="text-xs leading-5 text-muted sm:col-span-2">A foto é opcional. Não informe CPF, RG, estado civil ou idade.</p>
         </div>
       </details>
 
@@ -153,8 +169,8 @@
                 <div class="sm:col-span-2">
                   <label class="mb-1.5 block text-sm font-medium" :for="'exp-desc-' + index">Atividades e resultados</label>
                   <textarea class="input min-h-[6rem]" :id="'exp-desc-' + index" maxlength="1200" x-model="item.description"
-                    placeholder="Uma conquista por linha. Ex.: Reduzi o tempo de atendimento em 20% reorganizando a fila de chamados."></textarea>
-                  <p class="mt-1 text-xs text-muted">Cada linha vira um tópico. Comece com um verbo e, se possível, cite números.</p>
+                    placeholder="Uma conquista por linha. Para um bloco com título, use ## 2026 — Dados e nuvem"></textarea>
+                  <p class="mt-1 text-xs text-muted">Cada linha vira um tópico. Uma linha que começa com ## vira um subtítulo, com a faixa lateral do modelo em colunas.</p>
                 </div>
               </div>
               <div class="mt-3 flex flex-wrap gap-2 text-sm">
@@ -237,6 +253,26 @@
               </li>
             </template>
           </ul>
+          <div class="mt-4 space-y-3 border-t border-slate-100 pt-4">
+            <p class="text-sm font-medium">Grupos</p>
+            <p class="text-xs leading-5 text-muted">Opcional. No modelo em colunas, cada grupo aparece na lateral com um título, como Cloud ou DevOps. Uma habilidade por linha.</p>
+            <template x-for="(group, index) in data.skillGroups" :key="index">
+              <div class="grid gap-2 sm:grid-cols-[11rem_1fr_auto] sm:items-start">
+                <div>
+                  <label class="mb-1.5 block text-sm font-medium" :for="'skill-group-' + index">Grupo</label>
+                  <input class="input" :id="'skill-group-' + index" type="text" maxlength="40" placeholder="Ex.: Cloud" x-model="group.name">
+                </div>
+                <div>
+                  <label class="mb-1.5 block text-sm font-medium" :for="'skill-items-' + index">Habilidades do grupo</label>
+                  <textarea class="input min-h-[5rem]" :id="'skill-items-' + index" maxlength="500" placeholder="Azure&#10;Kubernetes" x-model="group.items"></textarea>
+                </div>
+                <button type="button" class="btn-ghost px-3 text-red-700 sm:mt-7" @click="removeItem('skillGroups', index)" :aria-label="'Remover grupo ' + (index + 1)">
+                  {{ svg("close", "h-4 w-4") }}
+                </button>
+              </div>
+            </template>
+            <button type="button" class="btn-ghost w-full border border-dashed border-slate-300" @click="addItem('skillGroups')">+ Adicionar grupo</button>
+          </div>
         </div>
       </details>
 
@@ -315,78 +351,113 @@
               <p class="resume-empty">Comece pelos dados pessoais. A pré-visualização aparece aqui conforme você preenche.</p>
             </template>
 
-            <header class="resume-header" x-show="data.personal.name || data.personal.title || contacts().length">
-              <p class="resume-name" x-text="data.personal.name || 'Seu nome'"></p>
-              <p class="resume-title" x-show="data.personal.title" x-text="data.personal.title"></p>
-              <p class="resume-contacts" x-show="contacts().length">
-                <template x-for="(contact, index) in contacts()" :key="index">
-                  <span x-text="contact"></span>
-                </template>
-              </p>
+            <header class="resume-header" x-show="data.personal.name || data.personal.title || data.personal.photo || contactRows().length">
+              <div class="resume-header-main">
+                <p class="resume-name" x-text="data.personal.name || 'Seu nome'"></p>
+                <p class="resume-title" x-show="data.personal.title" x-text="data.personal.title"></p>
+                <p class="resume-contacts" x-show="contactRows().length">
+                  <template x-for="(contact, index) in contactRows()" :key="index">
+                    <span class="resume-contact" :data-kind="contact.kind" x-text="contact.label"></span>
+                  </template>
+                </p>
+              </div>
+              <template x-if="data.personal.photo">
+                <img class="resume-photo" :src="data.personal.photo" alt="Foto">
+              </template>
             </header>
 
-            <section class="resume-section" x-show="data.summary.trim()">
-              <h2 class="resume-heading">Resumo</h2>
-              <p class="resume-text" x-text="data.summary"></p>
-            </section>
-
-            <section class="resume-section" x-show="data.experiences.length">
-              <h2 class="resume-heading">Experiência profissional</h2>
-              <template x-for="(item, index) in data.experiences" :key="index">
-                <div class="resume-item">
-                  <div class="resume-item-head">
-                    <p class="resume-item-title">
-                      <span x-text="item.role || 'Cargo'"></span><template x-if="item.company"><span x-text="' · ' + item.company"></span></template>
-                    </p>
-                    <p class="resume-item-meta" x-text="period(item.start, item.end, item.current)"></p>
+            <div class="resume-layout" :class="hasSidebar() ? '' : 'resume-layout-full'">
+              <aside class="resume-aside" x-show="hasSidebar()">
+                <section class="resume-section" x-show="data.skills.length || skillGroupsFilled().length">
+                  <h2 class="resume-heading" x-text="data.template === 'painel' ? 'Competências' : 'Habilidades'"></h2>
+                  <template x-for="(group, index) in skillGroupsFilled()" :key="index">
+                    <div>
+                      <p class="resume-group" x-show="group.name" x-text="group.name"></p>
+                      <ul class="resume-bullets">
+                        <template x-for="(skill, skillIndex) in group.items" :key="skillIndex">
+                          <li x-text="skill"></li>
+                        </template>
+                      </ul>
+                    </div>
+                  </template>
+                  <p class="resume-text" x-show="data.template !== 'painel' && data.skills.length" x-text="data.skills.join(' · ')"></p>
+                  <div x-show="data.template === 'painel' && data.skills.length">
+                    <p class="resume-group" x-show="skillGroupsFilled().length">Outras</p>
+                    <ul class="resume-bullets">
+                      <template x-for="(skill, index) in data.skills" :key="index">
+                        <li x-text="skill"></li>
+                      </template>
+                    </ul>
                   </div>
-                  <p class="resume-item-sub" x-show="item.city" x-text="item.city"></p>
-                  <ul class="resume-bullets" x-show="bullets(item.description).length">
-                    <template x-for="(line, lineIndex) in bullets(item.description)" :key="lineIndex">
-                      <li x-text="line"></li>
+                </section>
+
+                <section class="resume-section" x-show="data.languages.some(l => l.name.trim())">
+                  <h2 class="resume-heading">Idiomas</h2>
+                  <ul class="resume-bullets" x-show="data.template === 'painel'">
+                    <template x-for="(item, index) in data.languages.filter(l => l.name.trim())" :key="index">
+                      <li x-text="item.name + ' (' + languageLevels[item.level] + ')'"></li>
                     </template>
                   </ul>
-                </div>
-              </template>
-            </section>
+                  <p class="resume-text" x-show="data.template !== 'painel'" x-text="data.languages.filter(l => l.name.trim()).map(l => l.name + ' (' + languageLevels[l.level] + ')').join(' · ')"></p>
+                </section>
 
-            <section class="resume-section" x-show="data.education.length">
-              <h2 class="resume-heading">Formação</h2>
-              <template x-for="(item, index) in data.education" :key="index">
-                <div class="resume-item">
-                  <div class="resume-item-head">
-                    <p class="resume-item-title" x-text="item.course || 'Curso'"></p>
-                    <p class="resume-item-meta" x-text="period(item.start, item.end, false)"></p>
-                  </div>
-                  <p class="resume-item-sub" x-text="[item.institution, educationStatus[item.status]].filter(Boolean).join(' · ')"></p>
-                </div>
-              </template>
-            </section>
+                <section class="resume-section" x-show="data.courses.some(c => c.name.trim())">
+                  <h2 class="resume-heading" x-text="data.template === 'painel' ? 'Certificações' : 'Cursos e certificações'"></h2>
+                  <ul class="resume-bullets">
+                    <template x-for="(item, index) in data.courses.filter(c => c.name.trim())" :key="index">
+                      <li x-text="[item.name, item.institution, item.year].filter(Boolean).join(' · ')"></li>
+                    </template>
+                  </ul>
+                </section>
+              </aside>
 
-            <section class="resume-section" x-show="data.skills.length">
-              <h2 class="resume-heading">Habilidades</h2>
-              <p class="resume-text" x-text="data.skills.join(' · ')"></p>
-            </section>
+              <div class="resume-main">
+                <section class="resume-section" x-show="data.summary.trim()">
+                  <h2 class="resume-heading">Resumo</h2>
+                  <p class="resume-text" x-text="data.summary"></p>
+                </section>
 
-            <section class="resume-section" x-show="data.languages.some(l => l.name.trim())">
-              <h2 class="resume-heading">Idiomas</h2>
-              <p class="resume-text" x-text="data.languages.filter(l => l.name.trim()).map(l => l.name + ' (' + languageLevels[l.level] + ')').join(' · ')"></p>
-            </section>
+                <section class="resume-section" x-show="data.experiences.length">
+                  <h2 class="resume-heading" x-text="data.template === 'painel' ? 'Experiência' : 'Experiência profissional'"></h2>
+                  <template x-for="(item, index) in data.experiences" :key="index">
+                    <div class="resume-item">
+                      <div class="resume-item-head resume-job-head">
+                        <p class="resume-company" x-show="item.company" x-text="item.company"></p>
+                        <div class="resume-role-row">
+                          <p class="resume-role" x-text="item.role || 'Cargo'"></p>
+                          <p class="resume-item-meta" x-show="period(item.start, item.end, item.current)" x-text="period(item.start, item.end, item.current)"></p>
+                        </div>
+                      </div>
+                      <p class="resume-item-sub" x-show="item.city" x-text="item.city"></p>
+                      <div class="resume-blocks" x-show="blocks(item.description).length">
+                        <template x-for="(block, lineIndex) in blocks(item.description)" :key="lineIndex">
+                          <p :class="block.type === 'heading' ? 'resume-subhead' : 'resume-bullet'" x-text="block.text"></p>
+                        </template>
+                      </div>
+                    </div>
+                  </template>
+                </section>
 
-            <section class="resume-section" x-show="data.courses.some(c => c.name.trim())">
-              <h2 class="resume-heading">Cursos e certificações</h2>
-              <ul class="resume-bullets">
-                <template x-for="(item, index) in data.courses.filter(c => c.name.trim())" :key="index">
-                  <li x-text="[item.name, item.institution, item.year].filter(Boolean).join(' · ')"></li>
-                </template>
-              </ul>
-            </section>
+                <section class="resume-section" x-show="data.education.length">
+                  <h2 class="resume-heading">Formação</h2>
+                  <template x-for="(item, index) in data.education" :key="index">
+                    <div class="resume-item">
+                      <div class="resume-item-head">
+                        <p class="resume-item-title" x-text="item.course || 'Curso'"></p>
+                        <p class="resume-item-meta" x-show="period(item.start, item.end, false)" x-text="period(item.start, item.end, false)"></p>
+                      </div>
+                      <p class="resume-item-sub" x-text="[item.institution, educationStatus[item.status]].filter(Boolean).join(' · ')"></p>
+                    </div>
+                  </template>
+                </section>
+              </div>
+            </div>
           </article>
           </div>
         </div>
         <p class="mt-3 text-xs leading-5 text-muted print:hidden">
-          “Baixar PDF” abre a impressão do navegador: escolha <strong>Salvar como PDF</strong> e desative “Cabeçalhos e rodapés” para um arquivo limpo.
-          O layout em coluna única com texto selecionável é compatível com sistemas de triagem (ATS).
+          “Baixar PDF” abre a impressão do navegador: escolha <strong>Salvar como PDF</strong>, desative “Cabeçalhos e rodapés” e, no modelo em colunas, ative “Gráficos de segundo plano” para imprimir a faixa roxa.
+          O modelo em colunas repete a faixa roxa e a lateral do currículo de referência. Clássico e moderno seguem em uma coluna, mais simples para sistemas de triagem.
         </p>
       </div>
     </div>
