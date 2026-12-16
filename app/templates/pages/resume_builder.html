@@ -6,7 +6,7 @@
 {% endblock %}
 
 {% block content %}
-<div class="bg-canvas print:bg-white" x-data="resumeBuilder">
+<div class="bg-canvas print:bg-white" x-data="resumeBuilder" data-assistant-enabled="{{ 'true' if assistant_enabled else 'false' }}">
   <noscript>
     <p class="bg-amber-50 px-4 py-3 text-center text-sm text-navy">O criador de currículo precisa de JavaScript habilitado no navegador.</p>
   </noscript>
@@ -16,7 +16,8 @@
         <p class="section-kicker">Ferramenta gratuita</p>
         <h1 class="mt-2 text-2xl font-extrabold tracking-tight sm:text-3xl">Criar currículo</h1>
         <p class="mt-2 max-w-2xl text-sm leading-6 text-muted">
-          Preencha as seções e acompanhe a pré-visualização. O rascunho fica salvo apenas neste navegador; nada é enviado ao CarreiraHub.
+          Preencha as seções e acompanhe a pré-visualização. O rascunho fica salvo neste navegador.
+          O assistente da vaga, se você usar, envia só a descrição da vaga e as seções que ele pode editar.
         </p>
       </div>
       <div class="flex flex-wrap items-center gap-2">
@@ -25,6 +26,8 @@
           <option value="painel">Modelo em colunas</option>
           <option value="classico">Modelo clássico</option>
           <option value="moderno">Modelo moderno</option>
+          <option value="executivo">Modelo executivo</option>
+          <option value="minimalista">Modelo minimalista (ATS)</option>
         </select>
         <button type="button" class="btn-ghost border border-slate-200" @click="clearAll()">Limpar</button>
         <button type="button" class="btn-primary" @click="exportPdf()">Baixar PDF</button>
@@ -32,7 +35,7 @@
     </div>
   </section>
 
-  <div class="sticky top-[61px] z-30 border-b border-slate-200 bg-white lg:hidden print:hidden">
+  <div class="sticky {{ tabs_offset | default('top-[61px]') }} z-30 border-b border-slate-200 bg-white lg:hidden print:hidden">
     <div class="shell flex" role="tablist" aria-label="Modo de exibição">
       <button type="button" role="tab" class="flex-1 border-b-2 py-3 text-sm font-semibold"
         :class="view === 'edit' ? 'border-brand text-brand' : 'border-transparent text-muted'"
@@ -54,12 +57,230 @@
         <div class="mt-2 h-1.5 overflow-hidden rounded-full bg-canvas">
           <div class="h-full rounded-full bg-accent transition-all" :style="'width:' + progress + '%'"></div>
         </div>
+        <p class="mt-2 text-xs text-amber-700" x-show="missingFields.length">
+          <span class="font-medium">Falta preencher:</span>
+          <span x-text="missingFields.join(', ')"></span>
+        </p>
         <p class="mt-2 text-xs text-muted" aria-live="polite">
           <template x-if="storageError"><span class="text-red-700">Não foi possível salvar neste navegador (modo privado ou armazenamento cheio). Exporte o PDF antes de sair.</span></template>
           <template x-if="!storageError && savedAt"><span x-text="'Rascunho salvo neste navegador às ' + savedAt"></span></template>
           <template x-if="!storageError && !savedAt"><span>As alterações são salvas automaticamente neste navegador.</span></template>
         </p>
       </div>
+
+      <div
+        class="rounded-card border-2 border-dashed p-4 transition-colors"
+        :class="pdfDragOver ? 'border-brand bg-brand/5' : 'border-slate-300 bg-white'"
+        @dragover.prevent="pdfDragOver = true"
+        @dragleave.prevent="pdfDragOver = false"
+        @drop.prevent="handlePdfDrop($event)"
+      >
+        <input
+          type="file"
+          accept="application/pdf,.pdf"
+          class="sr-only"
+          x-ref="pdfInput"
+          @change="handlePdfSelect($event)"
+        />
+        <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <p class="text-sm font-semibold">Importar currículo em PDF</p>
+            <p class="mt-0.5 text-xs text-muted">
+              Arraste seu PDF aqui ou clique no botão para preencher os campos automaticamente. Depois você pode revisar e editar tudo ao lado.
+            </p>
+          </div>
+          <button
+            type="button"
+            class="btn-ghost shrink-0 border border-slate-200"
+            :disabled="pdfBusy"
+            @click="$refs.pdfInput.click()"
+          >
+            <span x-show="!pdfBusy">Selecionar PDF</span>
+            <span x-show="pdfBusy">Lendo PDF...</span>
+          </button>
+        </div>
+        <p class="mt-2 text-xs text-red-700" x-show="pdfError" x-text="pdfError" role="alert"></p>
+        <p class="mt-2 text-xs text-emerald-700" x-show="pdfStatus" x-text="pdfStatus" aria-live="polite"></p>
+      </div>
+
+      <details class="group rounded-card border border-slate-200 bg-white" open>
+        <summary class="flex cursor-pointer list-none items-center justify-between p-4 font-semibold">
+          <span class="inline-flex items-center gap-2">
+            {{ svg("messages", "h-4 w-4 text-brand") }}
+            Adaptar à vaga
+          </span>
+          <span class="text-muted transition-transform group-open:rotate-90">{{ svg("arrow", "h-4 w-4") }}</span>
+        </summary>
+        <div class="space-y-4 border-t border-slate-100 p-4">
+          <div>
+            <label class="mb-1.5 block text-sm font-medium" for="cv-job">Descrição da vaga</label>
+            <textarea class="input min-h-[6rem]" id="cv-job" maxlength="8000" autocomplete="off" x-model="job"
+              placeholder="Cole o texto da vaga. Ele não entra no PDF."></textarea>
+            <p class="mt-1 text-right text-xs text-muted" x-text="job.length + '/8000'"></p>
+          </div>
+          <p class="text-xs leading-5 text-muted">
+            O assistente compara o currículo com a vaga e estima a compatibilidade.
+            Pode sugerir o resumo e as descrições das experiências.
+            Nome, contato, datas e formação não são enviados nem alterados.
+            A nota não é a pontuação de um ATS. O texto só entra no currículo quando você aplica.
+          </p>
+          <div class="max-h-80 space-y-3 overflow-y-auto rounded-xl bg-canvas p-3" x-ref="chatLog" role="log" aria-live="polite" aria-relevant="additions" style="max-height: 32rem">
+            <p class="text-sm text-muted" x-show="!messages.length && !chatBusy">
+              Cole a vaga e envie. O assistente aponta o que o texto já sustenta e o que ainda não aparece, sem inventar experiência.
+            </p>
+            <template x-for="(message, index) in messages" :key="index">
+              <div class="rounded-xl px-3 py-2 text-sm" :class="message.role === 'user' ? 'ml-8 bg-navy text-white' : 'mr-8 border border-slate-200 bg-white'">
+                <p class="sr-only" x-text="message.role === 'user' ? 'Você' : 'Assistente'"></p>
+                <p class="whitespace-pre-wrap break-words" x-show="message.role === 'user'" x-text="message.content"></p>
+                <p class="text-xs text-muted" x-show="message.role === 'assistant' && !message.patch">Sugestão pronta. Confira os campos abaixo ou envie outra orientação.</p>
+                <template x-if="false && message.role === 'assistant' && message.analysis">
+                  <div class="mt-3 space-y-3 border-t border-slate-100 pt-3">
+                    <div x-show="message.analysis.limitacoes && message.analysis.limitacoes.length">
+                      <p class="text-xs font-semibold uppercase tracking-wide text-muted">Limitações</p>
+                      <ul class="mt-1 space-y-1 text-xs leading-5 text-muted">
+                        <template x-for="(item, itemIndex) in message.analysis.limitacoes" :key="'lim-' + itemIndex">
+                          <li x-text="item"></li>
+                        </template>
+                      </ul>
+                    </div>
+                    <div x-show="message.analysis.estrutura_problemas && message.analysis.estrutura_problemas.length">
+                      <p class="text-xs font-semibold uppercase tracking-wide text-muted">Estrutura do texto</p>
+                      <ul class="mt-1 space-y-1">
+                        <template x-for="(item, itemIndex) in message.analysis.estrutura_problemas" :key="'st-' + itemIndex">
+                          <li x-text="item"></li>
+                        </template>
+                      </ul>
+                    </div>
+                    <p class="text-muted" x-show="message.analysis.encontradas && message.analysis.encontradas.length" x-text="'Termos já visíveis: ' + termsLabel(message.analysis.encontradas)"></p>
+                    <div x-show="message.analysis.experiencias && message.analysis.experiencias.length">
+                      <p class="text-xs font-semibold uppercase tracking-wide text-muted">Leitura das experiências</p>
+                      <ul class="mt-1 space-y-2">
+                        <template x-for="(item, itemIndex) in message.analysis.experiencias" :key="'exp-' + itemIndex">
+                          <li>
+                            <p class="font-medium" x-show="item.cargo" x-text="item.cargo"></p>
+                            <p class="mt-1" x-show="item.avaliacao" x-text="item.avaliacao"></p>
+                          </li>
+                        </template>
+                      </ul>
+                    </div>
+                    <div x-show="message.analysis.pontos_fortes && message.analysis.pontos_fortes.length">
+                      <p class="text-xs font-semibold uppercase tracking-wide text-muted">Pontos fortes</p>
+                      <ul class="mt-1 space-y-2">
+                        <template x-for="(item, itemIndex) in message.analysis.pontos_fortes" :key="'pf-' + itemIndex">
+                          <li>
+                            <p class="font-medium" x-text="item.titulo"></p>
+                            <p class="mt-1 text-muted" x-show="item.descricao" x-text="item.descricao"></p>
+                          </li>
+                        </template>
+                      </ul>
+                    </div>
+                    <div x-show="message.analysis.requisitos && message.analysis.requisitos.length">
+                      <p class="text-xs font-semibold uppercase tracking-wide text-muted">Requisitos da vaga</p>
+                      <ul class="mt-1 space-y-2">
+                        <template x-for="(item, itemIndex) in message.analysis.requisitos" :key="'req-' + itemIndex">
+                          <li>
+                            <p class="font-medium" x-text="item.requisito"></p>
+                            <p class="text-xs text-muted" x-text="requirementLabel(item)"></p>
+                            <p class="mt-1" x-show="item.recomendacao" x-text="item.recomendacao"></p>
+                          </li>
+                        </template>
+                      </ul>
+                    </div>
+                    <div x-show="message.analysis.ausentes && message.analysis.ausentes.length">
+                      <p class="text-xs font-semibold uppercase tracking-wide text-muted">Termos pouco evidenciados</p>
+                      <ul class="mt-1 space-y-2">
+                        <template x-for="(item, itemIndex) in message.analysis.ausentes" :key="'kw-' + itemIndex">
+                          <li>
+                            <p class="font-medium" x-text="item.termo"></p>
+                            <p class="mt-1" x-show="item.recomendacao" x-text="item.recomendacao"></p>
+                          </li>
+                        </template>
+                      </ul>
+                    </div>
+                    <div x-show="message.analysis.plano && message.analysis.plano.length">
+                      <p class="text-xs font-semibold uppercase tracking-wide text-muted">Plano de melhoria</p>
+                      <ul class="mt-1 space-y-2">
+                        <template x-for="(item, itemIndex) in message.analysis.plano" :key="'plan-' + itemIndex">
+                          <li>
+                            <p class="font-medium" x-text="priorityLabel(item.prioridade) + (item.problema ? ' · ' + item.problema : '')"></p>
+                            <p class="mt-1" x-show="item.acao" x-text="item.acao"></p>
+                          </li>
+                        </template>
+                      </ul>
+                    </div>
+                    <div x-show="message.analysis.acoes && message.analysis.acoes.length">
+                      <p class="text-xs font-semibold uppercase tracking-wide text-muted">Três ações</p>
+                      <ol class="mt-1 space-y-1">
+                        <template x-for="(item, itemIndex) in message.analysis.acoes" :key="'act-' + itemIndex">
+                          <li x-text="(itemIndex + 1) + '. ' + item"></li>
+                        </template>
+                      </ol>
+                    </div>
+                    <div x-show="message.analysis.perguntas && message.analysis.perguntas.length">
+                      <p class="text-xs font-semibold uppercase tracking-wide text-muted">Para aprofundar a análise</p>
+                      <ul class="mt-1 space-y-1">
+                        <template x-for="(item, itemIndex) in message.analysis.perguntas" :key="'q-' + itemIndex">
+                          <li x-text="item"></li>
+                        </template>
+                      </ul>
+                    </div>
+                    <details x-show="message.analysis.curriculo_otimizado">
+                      <summary class="cursor-pointer text-xs font-semibold uppercase tracking-wide text-muted">Versão textual sugerida</summary>
+                      <p class="mt-2 whitespace-pre-wrap" x-text="message.analysis.curriculo_otimizado"></p>
+                      <p class="mt-2 text-xs leading-5 text-muted">Este texto é só leitura. Aplicar altera o resumo e as descrições listadas abaixo.</p>
+                    </details>
+                  </div>
+                </template>
+                <template x-if="message.role === 'assistant' && hasPatch(message) && !message.applied && !message.dismissed">
+                  <div class="mt-3 rounded-xl border border-slate-200 bg-canvas p-3 text-navy">
+                    <p class="text-xs font-semibold uppercase tracking-wide text-muted">Sugestão para o currículo</p>
+                    <ul class="mt-2 space-y-2">
+                      <li x-show="message.patch.title">
+                        <p class="font-medium">Cargo</p>
+                        <p class="mt-1" x-text="message.patch.title || ''"></p>
+                      </li>
+                      <li x-show="message.patch.summary">
+                        <p class="font-medium">Resumo</p>
+                        <textarea class="input mt-1 min-h-[5rem] text-sm" x-model="message.patch.summary" aria-label="Resumo sugerido"></textarea>
+                      </li>
+                      <template x-for="item in (message.patch.experiences || [])" :key="item.index">
+                        <li>
+                          <p class="font-medium" x-text="'Experiência ' + (item.index + 1) + (data.experiences[item.index] && data.experiences[item.index].role ? ' · ' + data.experiences[item.index].role : '')"></p>
+                          <p class="mt-1 whitespace-pre-wrap" x-text="item.description"></p>
+                        </li>
+                      </template>
+                      <li x-show="message.patch.skills && message.patch.skills.length">
+                        <p class="font-medium">Habilidades</p>
+                        <p class="mt-1" x-text="(message.patch.skills || []).join(' · ')"></p>
+                      </li>
+                    </ul>
+                    <p class="mt-2 text-xs text-muted" x-show="message.patch.skills && message.patch.skills.length">Aplicar substitui a lista de habilidades por esta.</p>
+                    <div class="mt-3 flex flex-wrap gap-2">
+                      <button type="button" class="btn-primary px-3 py-1.5" @click="applyPatch(index)">Aplicar no currículo</button>
+                      <button type="button" class="btn-ghost px-3 py-1.5" @click="dismissPatch(index)">Descartar</button>
+                    </div>
+                  </div>
+                </template>
+                <p class="mt-2 text-xs text-muted" x-show="message.applied">Aplicado no currículo. Você pode editar o texto antes de baixar o PDF.</p>
+              </div>
+            </template>
+            <p class="text-sm text-muted" x-show="chatBusy">Analisando a vaga…</p>
+          </div>
+          <form action="#" @submit.prevent="sendChat()">
+            <label class="mb-1.5 block text-sm font-medium" for="cv-chat">Mensagem</label>
+            <textarea class="input min-h-[6rem] disabled:bg-canvas disabled:text-muted" id="cv-chat" maxlength="2000" autocomplete="off"
+              x-model="chatInput" :disabled="!assistantEnabled || chatBusy"
+              @keydown.ctrl.enter.prevent="sendChat()" @keydown.meta.enter.prevent="sendChat()"
+              placeholder="Opcional. Ex.: Aponte o que falta para esta vaga, sem inventar experiência."></textarea>
+            <div class="mt-2 flex flex-wrap items-center justify-between gap-2">
+              <p class="text-xs text-muted">Com a vaga preenchida, já dá para enviar. Ctrl+Enter também envia.</p>
+              <button type="submit" class="btn-primary" :disabled="!assistantEnabled || chatBusy || (!chatInput.trim() && !job.trim())">Enviar</button>
+            </div>
+          </form>
+          <p class="text-sm text-red-700" role="alert" x-show="chatError" x-text="chatError"></p>
+          <p class="text-xs leading-5 text-muted" x-show="!assistantEnabled">O assistente não está configurado neste servidor. A descrição da vaga continua salva apenas neste navegador.</p>
+        </div>
+      </details>
 
       <details class="group rounded-card border border-slate-200 bg-white" open>
         <summary class="flex cursor-pointer list-none items-center justify-between p-4 font-semibold">
@@ -121,9 +342,9 @@
         </summary>
         <div class="border-t border-slate-100 p-4">
           <label class="mb-1.5 block text-sm font-medium" for="cv-summary">Apresente-se em 3 a 5 linhas</label>
-          <textarea class="input min-h-[7rem]" id="cv-summary" maxlength="800" x-model="data.summary"
+          <textarea class="input min-h-[7rem]" id="cv-summary" maxlength="2500" x-model="data.summary"
             placeholder="Área de atuação, principais competências e o tipo de oportunidade que você busca."></textarea>
-          <p class="mt-1 text-right text-xs text-muted" x-text="data.summary.length + '/800'"></p>
+          <p class="mt-1 text-right text-xs text-muted" x-text="data.summary.length + '/2500'"></p>
         </div>
       </details>
 
@@ -463,4 +684,5 @@
     </div>
   </div>
 </div>
+
 {% endblock %}

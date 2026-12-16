@@ -32,11 +32,23 @@ class Settings(BaseSettings):
     social_instagram_url: str = ""
     social_youtube_url: str = ""
     contact_email: str = "contato@carreirahub.com.br"
+    openai_api_key: str = ""
+    openai_model: str = "gpt-4o-mini"
+    openai_base_url: str = "https://api.openai.com/v1"
+    gemini_api_key: str = ""
+    gemini_model: str = "gemini-3.5-flash-lite"
+    gemini_base_url: str = "https://generativelanguage.googleapis.com/v1beta/openai"
+    assistant_rate_limit: int = 20
+    assistant_rate_window: int = 600
 
     @field_validator("database_url", "database_backup_url", mode="before")
     @classmethod
     def _database_url(cls, value: str) -> str:
         return normalize_database_url(value) if isinstance(value, str) and value.strip() else value
+
+    @property
+    def assistant_enabled(self) -> bool:
+        return bool(self.openai_api_key.strip() or self.gemini_api_key.strip())
 
     @property
     def is_development(self) -> bool:
