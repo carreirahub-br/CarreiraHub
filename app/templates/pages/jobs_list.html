@@ -45,7 +45,6 @@
       <div class="flex items-center gap-2">
         <label for="por_pagina_select" class="font-medium text-slate-700">Vagas por página:</label>
         <select id="por_pagina_select" class="input py-1 px-2.5 text-xs w-auto font-medium" onchange="window.location.href=this.value">
-          <option value="{{ page_url(1) | replace('&por_pagina=' ~ por_pagina, '&por_pagina=10') }}" {% if por_pagina == 10 %}selected{% endif %}>10 (padrão: 2x5)</option>
           <option value="{{ page_url(1) | replace('&por_pagina=' ~ por_pagina, '&por_pagina=20') }}" {% if por_pagina == 20 %}selected{% endif %}>20 vagas</option>
           <option value="{{ page_url(1) | replace('&por_pagina=' ~ por_pagina, '&por_pagina=50') }}" {% if por_pagina == 50 %}selected{% endif %}>50 vagas</option>
           <option value="{{ page_url(1) | replace('&por_pagina=' ~ por_pagina, '&por_pagina=100') }}" {% if por_pagina == 100 %}selected{% endif %}>100 vagas</option>
@@ -54,7 +53,7 @@
     </div>
 
     <!-- Grade de vagas: 2 colunas com até 5 vagas em cada por padrão (10 por página) -->
-    <div class="mt-6 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+    <div class="mt-6 grid gap-4 md:grid-cols-2 lg:grid-cols-4">
       {% for job in jobs %}
         {% include "components/job_card.html" %}
       {% endfor %}
