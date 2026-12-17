@@ -573,3 +573,47 @@ def compute_restituicao(
         saldo=round(saldo, 2),
         notas=notas,
     )
+
+
+@dataclass(frozen=True)
+class SalarioLiquidoResult:
+    salario_bruto: float
+    inss: float
+    irrf: float
+    outros_descontos: float
+    salario_liquido: float
+    fgts: float
+    aliquota_efetiva_total: float
+    modo_irrf: str
+
+
+def compute_salario_liquido(
+    *,
+    salario_bruto: float,
+    dependentes: int = 0,
+    outros_descontos: float = 0.0,
+) -> SalarioLiquidoResult:
+    """Calcula o salário líquido CLT (2026) reutilizando INSS e IRRF."""
+    inss_res = compute_inss(salario_bruto=salario_bruto)
+    irrf_res = compute_irrf(
+        salario_bruto=salario_bruto,
+        dependentes=dependentes,
+    )
+    total_descontos = inss_res.contribuicao + irrf_res.irrf + outros_descontos
+    salario_liquido = max(0.0, round(salario_bruto - total_descontos, 2))
+    fgts = round(salario_bruto * 0.08, 2)
+    aliquota_efetiva = (
+        round(((inss_res.contribuicao + irrf_res.irrf) / salario_bruto) * 100, 2)
+        if salario_bruto > 0
+        else 0.0
+    )
+    return SalarioLiquidoResult(
+        salario_bruto=round(salario_bruto, 2),
+        inss=inss_res.contribuicao,
+        irrf=irrf_res.irrf,
+        outros_descontos=round(outros_descontos, 2),
+        salario_liquido=salario_liquido,
+        fgts=fgts,
+        aliquota_efetiva_total=aliquota_efetiva,
+        modo_irrf="desconto simplificado" if irrf_res.usar_simplificado else "deduções legais",
+    )

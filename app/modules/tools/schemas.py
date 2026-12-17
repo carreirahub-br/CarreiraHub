@@ -1,6 +1,6 @@
 from datetime import date
 
-from pydantic import BaseModel, field_validator, model_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 RESCISAO_ALLOWED = {"sem_justa_causa", "acordo", "pedido_demissao", "justa_causa"}
 AVISO_ALLOWED = {"indenizado", "trabalhado"}
@@ -170,3 +170,9 @@ class RestituicaoInput(BaseModel):
     @classmethod
     def validate_despesas(cls, value: float) -> float:
         return _validate_despesa(value)
+
+
+class SalarioLiquidoInput(BaseModel):
+    salario_bruto: float = Field(..., gt=0, le=1_000_000)
+    dependentes: int = Field(0, ge=0, le=20)
+    outros_descontos: float = Field(0, ge=0, le=1_000_000)

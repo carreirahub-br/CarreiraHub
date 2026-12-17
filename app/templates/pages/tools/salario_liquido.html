@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% from "components/icons.html" import svg %}
+
+{% block content %}
+<section class="border-b border-slate-200 bg-white">
+  <div class="mx-auto max-w-shell px-4 py-8 lg:px-6">
+    <a class="inline-flex items-center gap-1.5 text-sm font-medium text-brand hover:underline" href="/ferramentas">
+      {{ svg("arrow-left", "h-4 w-4") }}
+      Voltar para ferramentas
+    </a>
+    <h1 class="mt-4 text-3xl font-extrabold tracking-tight">Calculadora de salário líquido (2026)</h1>
+    <p class="mt-2 max-w-2xl text-sm leading-6 text-muted">
+      Informe seu salário bruto, dependentes e outros descontos para estimar quanto cai na conta após INSS e IRRF.
+    </p>
+  </div>
+</section>
+
+<section class="bg-canvas py-10">
+  <div class="mx-auto grid max-w-shell gap-8 px-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:px-6">
+    <form class="rounded-card border border-slate-200 bg-white p-6 shadow-card" method="post" action="/ferramentas/salario-liquido">
+      <h2 class="text-lg font-bold">Dados do salário</h2>
+      {% if errors %}
+      <div class="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+        {% for err in errors %}<p>{{ err }}</p>{% endfor %}
+      </div>
+      {% endif %}
+
+      <div class="mt-5 space-y-4">
+        <div>
+          <label class="label" for="salario_bruto">Salário bruto mensal (R$)</label>
+          <input class="input" id="salario_bruto" name="salario_bruto" type="text" inputmode="decimal" required placeholder="Ex.: 5000,00" value="{{ values.salario_bruto }}">
+        </div>
+        <div class="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label class="label" for="dependentes">Dependentes</label>
+            <input class="input" id="dependentes" name="dependentes" type="number" min="0" max="20" value="{{ values.dependentes }}">
+          </div>
+          <div>
+            <label class="label" for="outros_descontos">Outros descontos (R$)</label>
+            <input class="input" id="outros_descontos" name="outros_descontos" type="text" inputmode="decimal" placeholder="Ex.: 200,00" value="{{ values.outros_descontos }}">
+          </div>
+        </div>
+      </div>
+
+      <button class="btn-primary mt-6 w-full justify-center" type="submit">Calcular salário líquido</button>
+    </form>
+
+    <div class="rounded-card border border-slate-200 bg-white p-6 shadow-card">
+      <h2 class="text-lg font-bold">Resultado estimado</h2>
+      {% if result %}
+      <div class="mt-5 rounded-xl bg-canvas p-5">
+        <p class="text-xs font-semibold uppercase tracking-wider text-muted">Salário líquido</p>
+        <p class="mt-1 text-3xl font-extrabold text-brand">R$ {{ "%.2f"|format(result.salario_liquido)|replace(".", ",") }}</p>
+        <p class="mt-1 text-xs text-muted">Alíquota efetiva (INSS + IRRF): {{ result.aliquota_efetiva_total }}% · IRRF via {{ result.modo_irrf }}</p>
+      </div>
+
+      <dl class="mt-5 divide-y divide-slate-100 text-sm">
+        <div class="flex justify-between py-2.5">
+          <dt class="text-muted">Salário bruto</dt>
+          <dd class="font-semibold">R$ {{ "%.2f"|format(result.salario_bruto)|replace(".", ",") }}</dd>
+        </div>
+        <div class="flex justify-between py-2.5">
+          <dt class="text-muted">(-) INSS</dt>
+          <dd class="font-semibold text-red-700">- R$ {{ "%.2f"|format(result.inss)|replace(".", ",") }}</dd>
+        </div>
+        <div class="flex justify-between py-2.5">
+          <dt class="text-muted">(-) IRRF</dt>
+          <dd class="font-semibold text-red-700">- R$ {{ "%.2f"|format(result.irrf)|replace(".", ",") }}</dd>
+        </div>
+        <div class="flex justify-between py-2.5">
+          <dt class="text-muted">(-) Outros descontos</dt>
+          <dd class="font-semibold text-red-700">- R$ {{ "%.2f"|format(result.outros_descontos)|replace(".", ",") }}</dd>
+        </div>
+        <div class="flex justify-between py-2.5">
+          <dt class="text-muted">FGTS (8% depositado pela empresa)</dt>
+          <dd class="font-medium text-muted">R$ {{ "%.2f"|format(result.fgts)|replace(".", ",") }}</dd>
+        </div>
+      </dl>
+      {% else %}
+      <p class="mt-4 text-sm text-muted">Preencha o formulário ao lado e clique em <strong>Calcular salário líquido</strong> para ver o detalhamento.</p>
+      {% endif %}
+    </div>
+  </div>
+</section>
+{% endblock %}

@@ -9,6 +9,7 @@ from app.modules.tools.schemas import (
     IrrfInput,
     RescisaoInput,
     RestituicaoInput,
+    SalarioLiquidoInput,
 )
 from app.modules.tools.service import (
     AVISO_PREVIO_OPTIONS,
@@ -18,6 +19,7 @@ from app.modules.tools.service import (
     compute_irrf,
     compute_rescisao,
     compute_restituicao,
+    compute_salario_liquido,
     tabela_inss,
     tabela_irrf_anual,
     tabela_irrf_mensal,
@@ -71,12 +73,36 @@ ACTIVE_TOOLS = (
         path="/ferramentas/restituicao-ir",
         cta="Simular restituição",
     ),
+    ToolCard(
+        slug="criador-curriculo",
+        name="Criador de currículo",
+        description="Monte um currículo profissional gratuito, com importação de PDF, pré-visualização em tempo real e exportação em PDF.",
+        icon="file",
+        available=True,
+        path="/curriculo",
+        cta="Criar currículo",
+    ),
+    ToolCard(
+        slug="analisador-ats",
+        name="Analisador de currículo para ATS",
+        description="Analise seu currículo com agente de RH/ATS para identificar pontos fortes, compatibilidade com a vaga e sugestões aplicáveis.",
+        icon="sparkles",
+        available=True,
+        path="/curriculo",
+        cta="Analisar currículo",
+    ),
+    ToolCard(
+        slug="salario-liquido",
+        name="Calculadora de salário líquido",
+        description="Descubra quanto cai na conta após INSS, IRRF e outros descontos mensais (regras 2026).",
+        icon="wallet",
+        available=True,
+        path="/ferramentas/salario-liquido",
+        cta="Calcular líquido",
+    ),
 )
 
 UPCOMING_TOOLS = (
-    ("Criador de currículo", "Currículo profissional com exportação em PDF."),
-    ("Analisador de currículo ATS", "Sugestões de estrutura e palavras-chave."),
-    ("Calculadora de salário líquido", "Descontos e valor líquido a partir do bruto."),
     ("Preparação para entrevistas", "Roteiros e perguntas frequentes."),
 )
 
@@ -347,3 +373,45 @@ async def restituicao_ir_calc(request: Request):
     except ValidationError as exc:
         ctx["error"] = _friendly(exc)
     return templates.TemplateResponse(request, "pages/tools/restituicao-ir.html", ctx)
+
+
+@router.get("/ferramentas/salario-liquido", include_in_schema=False)
+def salario_liquido_get(request: Request):
+    ctx = _page_context("ferramentas", "/ferramentas/salario-liquido")
+    ctx["meta_title"] = "Calculadora de salário líquido 2026 | CarreiraHub"
+    ctx["meta_description"] = (
+        "Calcule seu salário líquido CLT em 2026 com descontos de INSS, IRRF e outros descontos."
+    )
+    ctx["canonical_path"] = "/ferramentas/salario-liquido"
+    ctx["values"] = {"salario_bruto": "", "dependentes": "0", "outros_descontos": "0"}
+    return templates.TemplateResponse(request, "pages/tools/salario_liquido.html", ctx)
+
+
+@router.post("/ferramentas/salario-liquido", include_in_schema=False)
+async def salario_liquido_post(request: Request):
+    form = await request.form()
+    ctx = _page_context("ferramentas", "/ferramentas/salario-liquido")
+    ctx["meta_title"] = "Calculadora de salário líquido 2026 | CarreiraHub"
+    ctx["meta_description"] = (
+        "Calcule seu salário líquido CLT em 2026 com descontos de INSS, IRRF e outros descontos."
+    )
+    ctx["canonical_path"] = "/ferramentas/salario-liquido"
+    ctx["values"] = {
+        "salario_bruto": str(form.get("salario_bruto") or ""),
+        "dependentes": str(form.get("dependentes") or "0"),
+        "outros_descontos": str(form.get("outros_descontos") or "0"),
+    }
+    try:
+        payload = SalarioLiquidoInput(
+            salario_bruto=_clean_number(form.get("salario_bruto")) or None,
+            dependentes=int(_clean_number(form.get("dependentes")) or 0),
+            outros_descontos=float(_clean_number(form.get("outros_descontos")) or 0.0),
+        )
+        ctx["result"] = compute_salario_liquido(
+            salario_bruto=payload.salario_bruto,
+            dependentes=payload.dependentes,
+            outros_descontos=payload.outros_descontos,
+        )
+    except (ValidationError, ValueError):
+        ctx["errors"] = ["Informe um salário bruto válido maior que zero."]
+    return templates.TemplateResponse(request, "pages/tools/salario_liquido.html", ctx)
