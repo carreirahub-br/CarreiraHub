@@ -1,0 +1,28 @@
+name: Scrape Primeiro Emprego (Gupy & Espro)
+
+on:
+  schedule:
+    - cron: "0 12 * * *" # Diariamente às 09:00 (BRT) — separado do LinkedIn (06:00 BRT)
+  workflow_dispatch:
+
+jobs:
+  scrape:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e .
+
+      - name: Run Gupy & Espro scraper
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: python scripts/scrape_primeiro_emprego.py --limit 25
