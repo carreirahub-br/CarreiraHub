@@ -1,0 +1,28 @@
+name: Scrape Gupy Jobs
+
+on:
+  schedule:
+    - cron: "0 15 * * *" # Diariamente às 12:00 (BRT) — separado do LinkedIn (06:00) e Espro (09:00)
+  workflow_dispatch:
+
+jobs:
+  scrape:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e .
+
+      - name: Run Gupy scraper
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: python scripts/scrape_gupy.py --limit 15

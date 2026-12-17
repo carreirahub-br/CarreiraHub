@@ -152,10 +152,8 @@ def fetch_espro_jobs(timeout: float = 15.0) -> list[dict[str, Any]]:
 
 
 def collect_primeiro_emprego_jobs(limit_per_query: int = 20) -> list[dict[str, Any]]:
-    """Coleta vagas de Aprendiz e Estágio da Gupy e Espro."""
-    jobs = fetch_gupy_jobs(limit_per_query=limit_per_query)
-    jobs.extend(fetch_espro_jobs())
-    return jobs
+    """Coleta vagas de Aprendiz e Estágio da Espro."""
+    return fetch_espro_jobs()
 
 
 def run_primeiro_emprego_scraper(
