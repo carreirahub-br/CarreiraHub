@@ -54,7 +54,7 @@
     </div>
 
     <!-- Grade de vagas: 2 colunas com até 5 vagas em cada por padrão (10 por página) -->
-    <div class="mt-6 grid gap-4 md:grid-cols-2">
+    <div class="mt-6 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
       {% for job in jobs %}
         {% include "components/job_card.html" %}
       {% endfor %}
