@@ -17,13 +17,13 @@ def list_jobs(
     remoto: str = Query(default=""),
     categoria: str = Query(default=""),
     pagina: int = Query(default=1, ge=1),
-    por_pagina: int = Query(default=10, ge=1, le=100),
+    por_pagina: int = Query(default=20, ge=1, le=100),
     db: Session = Depends(get_db),
     settings: Settings = Depends(get_settings),
 ):
     remote_only = remoto in {"1", "true", "on", "sim"}
-    if por_pagina not in {10, 20, 50, 100}:
-        por_pagina = 10
+    if por_pagina not in {20, 50, 100}:
+        por_pagina = 20
 
     jobs = search_jobs(
         db,
