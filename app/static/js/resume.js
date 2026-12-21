@@ -356,9 +356,13 @@
             return;
           }
           this.chatError = "";
-          var history = this.messages.map(function (message) {
-            return { role: message.role, content: message.content };
-          });
+          var history = this.messages
+            .filter(function (message) {
+              return message.content && String(message.content).trim();
+            })
+            .map(function (message) {
+              return { role: message.role, content: String(message.content).trim() };
+            });
           history.push({ role: "user", content: text });
           history = history.slice(-20);
           this.messages.push({
