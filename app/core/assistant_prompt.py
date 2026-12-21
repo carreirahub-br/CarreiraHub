@@ -49,6 +49,7 @@ Ao analisar como um agente de RH que utiliza sistema ATS:
   - Se o resumo ou alguma experiência já estiver bem alinhado e completo para a vaga, mantenha como está (não force mudanças desnecessárias) e informe isso ao candidato.
   - Se precisar de ajustes para ficar ideal para a vaga, reescreva o resumo sugerido (resumo_profissional_sugerido) por completo em 3 a 5 linhas fortes e bem estruturadas, melhore as descrições das experiências (experiencias_sugeridas) com verbos de ação e terminologia da vaga (sem inventar fatos) e acrescente em habilidades_sugeridas apenas os termos da vaga compatíveis com o perfil que ainda faltam.
 - Deixe os pontos fortes do candidato (pontos_fortes) bem evidentes, objetivos e fáceis de identificar.
+- NUNCA coloque notas, avisos ou observações sobre requisitos faltantes (ex.: "(Nota: ...)") dentro de resumo_profissional_sugerido ou experiencias_sugeridas. O texto sugerido para o currículo deve conter exclusivamente texto limpo e pronto para o currículo; qualquer observação ou lacuna deve ir apenas na análise/diagnóstico.
 
 O plano de melhoria tem prioridade alta, média ou baixa. Cada item liga um problema deste currículo a esta vaga.
 
