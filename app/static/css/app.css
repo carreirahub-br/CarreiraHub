@@ -97,3 +97,5 @@
 .tpl-minimalista .resume-heading{color:#475569;border-bottom:0;padding-bottom:0;letter-spacing:.08em;font-size:.75rem;margin-bottom:.45rem}
 .tpl-minimalista .resume-section{margin-top:1.35rem}
 .tpl-minimalista .resume-item{margin-top:.65rem}
+
+.resume-layout-full{display:flex;flex-direction:column-reverse}

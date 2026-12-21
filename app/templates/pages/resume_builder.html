@@ -588,7 +588,7 @@
             </header>
 
             <div class="resume-layout" :class="hasSidebar() ? '' : 'resume-layout-full'">
-              <aside class="resume-aside" x-show="hasSidebar()">
+              <aside class="resume-aside">
                 <section class="resume-section" x-show="data.skills.length || skillGroupsFilled().length">
                   <h2 class="resume-heading" x-text="data.template === 'painel' ? 'Competências' : 'Habilidades'"></h2>
                   <template x-for="(group, index) in skillGroupsFilled()" :key="index">

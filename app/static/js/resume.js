@@ -13,6 +13,7 @@
       experiences: [],
       education: [],
       skills: [],
+      skillGroups: [],
       languages: [],
       courses: [],
     };
@@ -27,6 +28,9 @@
     },
     languages: function () {
       return { name: "", level: "intermediario" };
+    },
+    skillGroups: function () {
+      return { name: "", itemsText: "" };
     },
     courses: function () {
       return { name: "", institution: "", year: "" };
@@ -93,6 +97,7 @@
         data: emptyResume(),
         view: "edit",
         skillInput: "",
+        photoError: "",
         savedAt: "",
         storageError: false,
         saveTimer: null,
@@ -193,6 +198,7 @@
         },
 
         addItem: function (section) {
+          if (!Array.isArray(this.data[section])) this.data[section] = [];
           this.data[section].push(BLANK_ITEMS[section]());
         },
 
@@ -222,6 +228,46 @@
 
         removeSkill: function (index) {
           this.data.skills.splice(index, 1);
+        },
+
+        skillGroupsFilled: function () {
+          return (this.data.skillGroups || [])
+            .map(function (group) {
+              var items = String(group.itemsText || "")
+                .split(/[\n,]+/)
+                .map(function (s) { return s.trim(); })
+                .filter(Boolean);
+              return { name: (group.name || "").trim(), items: items };
+            })
+            .filter(function (g) { return g.name || g.items.length; });
+        },
+
+        contactRows: function () {
+          var p = this.data.personal || {};
+          var rows = [
+            { kind: "email", label: p.email },
+            { kind: "phone", label: p.phone },
+            { kind: "city", label: p.city },
+            { kind: "linkedin", label: p.linkedin },
+            { kind: "website", label: p.website },
+          ];
+          return rows
+            .filter(function (row) { return row.label && String(row.label).trim(); })
+            .map(function (row) { return { kind: row.kind, label: String(row.label).trim() }; });
+        },
+
+        hasSidebar: function () {
+          return this.data.template === "painel";
+        },
+
+        blocks: function (text) {
+          return String(text || "")
+            .split(/\r?\n/)
+            .map(function (line) { return line.trim(); })
+            .filter(Boolean)
+            .map(function (line) {
+              return { type: "bullet", text: line };
+            });
         },
 
         clearAll: function () {
